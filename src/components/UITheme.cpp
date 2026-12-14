@@ -23,6 +23,7 @@
 #include "components/themes/dashboard/DashboardTheme.h"
 #include "components/themes/lyra/Lyra3CoversTheme.h"
 #include "components/themes/lyra/LyraCarouselTheme.h"
+#include "components/themes/tinta/TintaTheme.h"
 #include "components/themes/lyra/LyraTheme.h"
 #include "components/themes/minimal/MinimalTheme.h"
 #include "components/themes/roundedraff/RoundedRaffTheme.h"
@@ -132,6 +133,12 @@ void UITheme::setTheme(CrossPointSettings::UI_THEME type) {
       LOG_DBG("UI", "Using Lyra Carousel theme");
       currentTheme = std::make_unique<LyraCarouselTheme>();
       currentMetrics = &LyraCarouselMetrics::values;
+      break;
+    case CrossPointSettings::UI_THEME::TINTA:
+    case CrossPointSettings::UI_THEME::TINTA_V10:
+      LOG_DBG("UI", "Using Tinta theme");
+      currentTheme = std::make_unique<TintaTheme>(type == CrossPointSettings::UI_THEME::TINTA_V10);
+      currentMetrics = &TintaMetrics::values;
       break;
     case CrossPointSettings::UI_THEME::MINIMAL:
       LOG_DBG("UI", "Using Minimal theme");

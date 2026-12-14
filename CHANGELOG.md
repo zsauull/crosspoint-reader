@@ -1,3 +1,10 @@
+## [Unreleased] - Tinta personal build
+
+### Added
+
+- Tinta and Tinta v10 home themes: a scrolling bookshelf of up to 10 recent books (the 4 newest with their real covers, older ones as spines that turn face out with an invented cover when selected) and an original pixel-art cat that sits on the selected book in a new pose each time. Side buttons move within the shelf or the menu row; front Left/Right jump between them; Back returns from the menu to the shelf. Other screens keep the Lyra Carousel look.
+- Tinta sleep screen: the last book face out on the shelf with the cat asleep on top.
+
 ## [v2.0.0] - 2026-11-24
 
 ### Added

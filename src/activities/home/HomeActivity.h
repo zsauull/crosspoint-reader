@@ -27,7 +27,7 @@ class HomeActivity final : public Activity {
   // through the SD snapshot cache and are paged in on demand.
   static constexpr int kCarouselFrameCount = 1;
   // Must be >= LyraCarouselMetrics::values.homeRecentBooksCount (asserted in .cpp)
-  static constexpr int kMaxCachedBooks = 3;
+  static constexpr int kMaxCachedBooks = 10;  // Tinta shelf shows up to 10 recent books
 
  private:
 #ifdef SIMULATOR
@@ -40,6 +40,7 @@ class HomeActivity final : public Activity {
   bool gridHasContinueReading = false;
   int selectorIndex = 0;
   int lastCarouselBookIndex = 0;  // remembered position when leaving carousel row
+  int tintaMenuIndex = 0;         // Tinta: menu entry to return to when jumping back to the menu row
   int carouselCoverTouchDownIndex = -1;
   bool carouselCoverTouchDownWasSelected = false;
   // Touch menus use a momentary pressed state. Keep it separate from the

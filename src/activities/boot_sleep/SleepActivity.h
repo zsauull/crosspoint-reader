@@ -32,6 +32,7 @@ class SleepActivity final : public Activity {
   void renderCoverSleepScreen() const;
   void renderReadingStatsSleepScreen() const;
   void renderMinimalSleepScreen() const;
+  void renderTintaSleepScreen() const;
   void renderMinimalStatsSleepScreen() const;
   void renderDashboardSleepScreen() const;
   struct BitmapPlacement {

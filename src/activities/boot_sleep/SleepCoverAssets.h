@@ -23,5 +23,9 @@ std::string cachedCoverPathFor(const std::string& bookPath, bool cropped,
 std::string cachedMinimalCoverPathFor(const std::string& bookPath, const GfxRenderer& renderer,
                                       bool statsSleep = false);
 std::string cachedDashboardCoverPathFor(const std::string& bookPath, const GfxRenderer& renderer);
+// Tinta sleep screen: thumbnail at TintaTheme::getSleepCoverRect size. The lookup returns the
+// BMP file to draw (empty when it has not been generated yet).
+bool prepareTintaCoverForPath(const std::string& bookPath, const GfxRenderer& renderer);
+std::string cachedTintaCoverBmpFor(const std::string& bookPath, const GfxRenderer& renderer);
 
 }  // namespace SleepCoverAssets

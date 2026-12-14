@@ -38,6 +38,7 @@
 #include "components/UITheme.h"
 #include "components/themes/dashboard/DashboardTheme.h"
 #include "components/themes/lyra/LyraCarouselTheme.h"
+#include "components/themes/tinta/TintaTheme.h"
 #include "components/themes/minimal/MinimalTheme.h"
 #include "fontIds.h"
 
@@ -325,6 +326,12 @@ bool isDashboardTheme() {
 }
 
 bool usesMinimalHomeInteraction() { return isMinimalTheme() || isDashboardTheme(); }
+
+// Tinta bookshelf home (Ronda 9 or Ronda 10 cat).
+bool isTintaTheme() {
+  const auto theme = static_cast<CrossPointSettings::UI_THEME>(SETTINGS.uiTheme);
+  return theme == CrossPointSettings::UI_THEME::TINTA || theme == CrossPointSettings::UI_THEME::TINTA_V10;
+}
 
 bool showMinimalHomeButtonHints(const MappedInputManager& mappedInput) { return !mappedInput.hasTouch(); }
 
@@ -639,6 +646,12 @@ void HomeActivity::loadRecentCovers(int coverHeight) {
 
   const bool isCarouselTheme =
       static_cast<CrossPointSettings::UI_THEME>(SETTINGS.uiTheme) == CrossPointSettings::UI_THEME::LYRA_CAROUSEL;
+  const bool isTinta = isTintaTheme();
+  // Two exact thumbnail sizes per book: carousel centre/side, or Tinta selected/normal.
+  const int bigThumbW = isTinta ? TintaTheme::kSelThumbW : LyraCarouselTheme::kCenterThumbW;
+  const int bigThumbH = isTinta ? TintaTheme::kSelThumbH : LyraCarouselTheme::kCenterThumbH;
+  const int smallThumbW = isTinta ? TintaTheme::kThumbW : LyraCarouselTheme::kSideCoverW;
+  const int smallThumbH = isTinta ? TintaTheme::kThumbH : LyraCarouselTheme::kSideCoverH;
   const bool isMinimal = isMinimalTheme();
   const bool isDashboard = isDashboardTheme();
   const Rect homeCover = isDashboard ? DashboardTheme::getHomeCoverRect(renderer)
@@ -655,15 +668,20 @@ void HomeActivity::loadRecentCovers(int coverHeight) {
       progress++;
       continue;
     }
+    // Tinta shows real covers only for its newest books; older ones are spines.
+    if (isTinta && static_cast<int>(bookIdx) >= TintaTheme::kRecentCovers) {
+      progress++;
+      continue;
+    }
     ensureReusableCoverPath(book);
     if (!book.coverBmpPath.empty()) {
-      if (isCarouselTheme) {
+      if (isCarouselTheme || isTinta) {
         // For carousel: generate exact-size thumbnails for the center image rect and side slots.
         // Load the source image once even when both sizes are missing.
-        const std::string centerPath = UITheme::getCoverThumbPath(book.coverBmpPath, LyraCarouselTheme::kCenterThumbW,
-                                                                  LyraCarouselTheme::kCenterThumbH);
-        const std::string sidePath = UITheme::getCoverThumbPath(book.coverBmpPath, LyraCarouselTheme::kSideCoverW,
-                                                                LyraCarouselTheme::kSideCoverH);
+        const std::string centerPath = UITheme::getCoverThumbPath(book.coverBmpPath, bigThumbW,
+                                                                  bigThumbH);
+        const std::string sidePath = UITheme::getCoverThumbPath(book.coverBmpPath, smallThumbW,
+                                                                smallThumbH);
         const bool centerMissing = !Storage.exists(centerPath.c_str());
         const bool sideMissing = !Storage.exists(sidePath.c_str());
 
@@ -681,14 +699,14 @@ void HomeActivity::loadRecentCovers(int coverHeight) {
             const int fontId = SETTINGS.getReaderFontId();
             const bool paired = centerMissing && sideMissing &&
                                 epub.tryGenerateJpegThumbPair(
-                                    LyraCarouselTheme::kCenterThumbW, LyraCarouselTheme::kCenterThumbH,
-                                    LyraCarouselTheme::kSideCoverW, LyraCarouselTheme::kSideCoverH, renderer, fontId);
+                                    bigThumbW, bigThumbH,
+                                    smallThumbW, smallThumbH, renderer, fontId);
             bool success = true;
             if (!paired && centerMissing)
-              success = epub.generateThumbBmp(LyraCarouselTheme::kCenterThumbW, LyraCarouselTheme::kCenterThumbH,
+              success = epub.generateThumbBmp(bigThumbW, bigThumbH,
                                               &renderer, fontId);
             if (!paired && sideMissing)
-              success = epub.generateThumbBmp(LyraCarouselTheme::kSideCoverW, LyraCarouselTheme::kSideCoverH, &renderer,
+              success = epub.generateThumbBmp(smallThumbW, smallThumbH, &renderer,
                                               fontId) &&
                         success;
             if (!success) {
@@ -705,10 +723,10 @@ void HomeActivity::loadRecentCovers(int coverHeight) {
               bool success = true;
               if (centerMissing)
                 success =
-                    xtc.generateThumbBmp(LyraCarouselTheme::kCenterThumbW, LyraCarouselTheme::kCenterThumbH) && success;
+                    xtc.generateThumbBmp(bigThumbW, bigThumbH) && success;
               if (sideMissing)
                 success =
-                    xtc.generateThumbBmp(LyraCarouselTheme::kSideCoverW, LyraCarouselTheme::kSideCoverH) && success;
+                    xtc.generateThumbBmp(smallThumbW, smallThumbH) && success;
               if (success) {
                 if (bookIdx < bookUpdated.size()) bookUpdated[bookIdx] = true;
               }
@@ -1681,6 +1699,15 @@ void HomeActivity::loop() {
     backPressSeen = true;
   }
 
+  // Tinta: Back from the menu row returns to the shelf (on the shelf it opens the last book, as below).
+  if (isTintaTheme() && !hasCarouselSwipe && mappedInput.wasReleased(MappedInputManager::Button::Back) &&
+      backPressSeen && visibleBookCount > 0 && selectorIndex >= visibleBookCount) {
+    tintaMenuIndex = selectorIndex - visibleBookCount;
+    selectorIndex = std::clamp(lastCarouselBookIndex, 0, visibleBookCount - 1);
+    requestUpdate();
+    return;
+  }
+
   // Minimal and Dashboard already returned through their dedicated home
   // interaction path above. On other themes, Back opens the most recent book.
   // Requiring a press observed on Home ignores the stale release that can
@@ -1948,14 +1975,51 @@ void HomeActivity::loop() {
     }
 
     const int menuCount = getMenuItemCount();
-    buttonNavigator.onNext([this, menuCount] {
-      selectorIndex = ButtonNavigator::nextIndex(selectorIndex, menuCount);
-      requestUpdate();
-    });
-    buttonNavigator.onPrevious([this, menuCount] {
-      selectorIndex = ButtonNavigator::previousIndex(selectorIndex, menuCount);
-      requestUpdate();
-    });
+    if (isTintaTheme()) {
+      // Tinta: the side buttons walk the focused band (shelf or menu row); front Left/Right
+      // jump to the shelf / the menu, remembering where each band was left.
+      const int bookCount = visibleBookCount;
+      const int menuBand = static_cast<int>(menuItems.size());
+      const auto step = [this, bookCount, menuBand](const int dir) {
+        if (selectorIndex < bookCount) {
+          selectorIndex = (selectorIndex + bookCount + dir) % bookCount;
+          lastCarouselBookIndex = selectorIndex;
+        } else if (menuBand > 0) {
+          const int idx = selectorIndex - bookCount;
+          selectorIndex = bookCount + (idx + menuBand + dir) % menuBand;
+        }
+        requestUpdate();
+      };
+      const auto toShelf = [this, bookCount] {
+        if (bookCount <= 0 || selectorIndex < bookCount) return;
+        tintaMenuIndex = selectorIndex - bookCount;
+        selectorIndex = std::clamp(lastCarouselBookIndex, 0, bookCount - 1);
+        requestUpdate();
+      };
+      const auto toMenu = [this, bookCount, menuBand] {
+        if (menuBand <= 0 || selectorIndex >= bookCount) return;
+        lastCarouselBookIndex = selectorIndex;
+        selectorIndex = bookCount + std::clamp(tintaMenuIndex, 0, menuBand - 1);
+        requestUpdate();
+      };
+      buttonNavigator.onPressAndContinuous({MappedInputManager::Button::Up, MappedInputManager::Button::Up},
+                                           [&step] { step(-1); });
+      buttonNavigator.onPressAndContinuous({MappedInputManager::Button::Down, MappedInputManager::Button::Down},
+                                           [&step] { step(+1); });
+      buttonNavigator.onPress({MappedInputManager::Button::Left, MappedInputManager::Button::Left},
+                              [&toShelf] { toShelf(); });
+      buttonNavigator.onPress({MappedInputManager::Button::Right, MappedInputManager::Button::Right},
+                              [&toMenu] { toMenu(); });
+    } else {
+      buttonNavigator.onNext([this, menuCount] {
+        selectorIndex = ButtonNavigator::nextIndex(selectorIndex, menuCount);
+        requestUpdate();
+      });
+      buttonNavigator.onPrevious([this, menuCount] {
+        selectorIndex = ButtonNavigator::previousIndex(selectorIndex, menuCount);
+        requestUpdate();
+      });
+    }
   }
 
   if (getHighlightedBookIndex() != previousHighlightedBookIdx) {
@@ -2227,9 +2291,14 @@ void HomeActivity::render(RenderLock&&) {
       [&menuItems](int index) { return menuItems[index].icon; });
 
   const char* readLabel = recentBooks.empty() ? "" : tr(STR_READ);
-  const auto labels = isCarouselTheme
-                          ? mappedInput.mapLabels(readLabel, tr(STR_SELECT), tr(STR_DIR_LEFT), tr(STR_DIR_RIGHT))
-                          : mappedInput.mapLabels(readLabel, tr(STR_SELECT), tr(STR_DIR_UP), tr(STR_DIR_DOWN));
+  const int tintaBookCount = getVisibleRecentBookCount();
+  const bool tintaInMenu = tintaBookCount > 0 && selectorIndex >= tintaBookCount;
+  const auto labels =
+      isTintaTheme()
+          ? mappedInput.mapLabels(tintaInMenu ? tr(STR_BACK) : readLabel, tr(STR_OPEN), tr(STR_TINTA_SHELF),
+                                  tr(STR_MENU))
+      : isCarouselTheme ? mappedInput.mapLabels(readLabel, tr(STR_SELECT), tr(STR_DIR_LEFT), tr(STR_DIR_RIGHT))
+                        : mappedInput.mapLabels(readLabel, tr(STR_SELECT), tr(STR_DIR_UP), tr(STR_DIR_DOWN));
   GUI.drawButtonHints(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
 
   displayHomeBuffer();

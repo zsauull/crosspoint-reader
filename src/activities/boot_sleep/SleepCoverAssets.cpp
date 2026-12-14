@@ -12,6 +12,7 @@
 #include "components/UITheme.h"
 #include "components/themes/dashboard/DashboardTheme.h"
 #include "components/themes/minimal/MinimalTheme.h"
+#include "components/themes/tinta/TintaTheme.h"
 
 namespace {
 
@@ -193,6 +194,44 @@ std::string cachedDashboardCoverPathFor(const std::string& bookPath, const GfxRe
   const std::string reusablePath = reusableCoverPathFor(bookPath);
   const std::string coverPath = UITheme::getCoverThumbPath(reusablePath, coverRect.width, coverRect.height, false);
   return fileExists(coverPath) ? reusablePath : std::string{};
+}
+
+bool prepareTintaCoverForPath(const std::string& bookPath, const GfxRenderer& renderer) {
+  const auto coverRect = TintaTheme::getSleepCoverRect(renderer);
+  const int thumbW = coverRect.width - 4;  // inside the book's 2 px frame
+  const int thumbH = coverRect.height - 4;
+  if (bookPath.empty() || thumbW <= 0 || thumbH <= 0) {
+    return false;
+  }
+
+  if (FsHelpers::hasEpubExtension(bookPath)) {
+    Epub epub(bookPath, "/.crosspoint");
+    if (!epub.load(/*buildIfMissing=*/true, /*skipLoadingCss=*/true, Epub::XLocationLoadMode::Skip)) {
+      return false;
+    }
+    return epub.generateAdaptiveThumbBmp(thumbW, thumbH, &renderer, readerFontIdForRenderer(&renderer));
+  }
+  if (FsHelpers::hasXtcExtension(bookPath)) {
+    Xtc xtc(bookPath, "/.crosspoint");
+    if (!xtc.load()) {
+      return false;
+    }
+    return xtc.generateThumbBmp(static_cast<uint16_t>(thumbW), static_cast<uint16_t>(thumbH));
+  }
+  return false;
+}
+
+std::string cachedTintaCoverBmpFor(const std::string& bookPath, const GfxRenderer& renderer) {
+  const auto coverRect = TintaTheme::getSleepCoverRect(renderer);
+  const int thumbW = coverRect.width - 4;
+  const int thumbH = coverRect.height - 4;
+  if (thumbW <= 0 || thumbH <= 0) return {};
+  if (FsHelpers::hasEpubExtension(bookPath)) {
+    const std::string coverPath = Epub(bookPath, "/.crosspoint").getAdaptiveThumbBmpPath(thumbW, thumbH);
+    return fileExists(coverPath) ? coverPath : std::string{};
+  }
+  const std::string coverPath = UITheme::getCoverThumbPath(reusableCoverPathFor(bookPath), thumbW, thumbH, false);
+  return fileExists(coverPath) ? coverPath : std::string{};
 }
 
 }  // namespace SleepCoverAssets
