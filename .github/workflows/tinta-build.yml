@@ -3,7 +3,8 @@ name: Tinta (CrossInk) firmware + fonts
 # Personal build: CrossInk with the Tinta home theme for the Xteink X3/X4.
 # Runs on every push to the `tinta-crossink` branch (or by hand from the Actions tab).
 # Artifacts: `tinta-firmware` (the .bin to flash from the SD card) and
-# `tinta-fonts` (SD-card font packs to copy into /fonts/).
+# `tinta-fonts` (SD-card font packs to copy into /fonts/) and `tinta-languages`
+# (menu language files to copy into /.crossink/ on the SD card).
 on:
   push:
     branches: [tinta-crossink]
@@ -56,18 +57,38 @@ jobs:
         with:
           python-version: "3.13"
 
-      - name: Build Literata, Noto Sans and Atkinson Hyperlegible packs
+      - name: Build SD font packs (Literata, Noto Sans, Atkinson, Roboto, Google Sans, Outfit, Geist)
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           python -m pip install -r lib/EpdFont/scripts/requirements.txt
-          python lib/EpdFont/scripts/build-sd-fonts.py \
-            --only Literata,NotoSansExtended,AtkinsonHyperlegibleNext \
+          python scripts/tinta_fonts.py tinta-fonts.yaml
+          python lib/EpdFont/scripts/build-sd-fonts.py --config tinta-fonts.yaml \
             --output-dir out/fonts --no-package
-          find out/fonts -maxdepth 2 | sort | head -60
+          find out/fonts -maxdepth 1 | sort
 
       - name: Upload fonts
         uses: actions/upload-artifact@v6
         with:
           name: tinta-fonts
           path: out/fonts
+          if-no-files-found: error
+
+      - name: Package Spanish/English language files for the SD card
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          version=$(sed -n '/^\[crossink\]$/,/^\[/s/^version = //p' platformio.ini)
+          python scripts/package_languages.py --version "$version" --output out/languages.zip
+          mkdir -p out/languages && cd out/languages && python -m zipfile -e ../languages.zip .
+          ls -la .crossink/languages | head -40
+
+      - name: Upload languages
+        continue-on-error: true
+        uses: actions/upload-artifact@v6
+        with:
+          name: tinta-languages
+          path: out/languages/.crossink
+          include-hidden-files: true
           if-no-files-found: error
