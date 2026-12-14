@@ -18,6 +18,7 @@
 #include "components/themes/lyra/Lyra3CoversTheme.h"
 #include "components/themes/lyra/LyraTheme.h"
 #include "components/themes/roundedraff/RoundedRaffTheme.h"
+#include "components/themes/tinta/TintaTheme.h"
 
 UITheme UITheme::instance;
 
@@ -65,9 +66,10 @@ void UITheme::setTheme(CrossPointSettings::UI_THEME type) {
       currentMetrics = &RoundedRaffMetrics::values;
       break;
     case CrossPointSettings::UI_THEME::LYRA_3_COVERS:
-      LOG_DBG("UI", "Using Lyra 3 Covers theme");
-      currentTheme = std::make_unique<Lyra3CoversTheme>();
-      currentMetrics = &Lyra3CoversMetrics::values;
+      // Personal fork: the "Lyra Extended" slot carries the Tinta bookshelf home.
+      LOG_DBG("UI", "Using Tinta theme");
+      currentTheme = std::make_unique<TintaTheme>();
+      currentMetrics = &TintaMetrics::values;
       break;
   }
   metricsValid = false;

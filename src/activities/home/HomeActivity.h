@@ -14,6 +14,8 @@ class HomeActivity final : public Activity {
   std::unique_ptr<CoverGridHomeUi> coverGridUi;
   ButtonNavigator buttonNavigator;
   int selectorIndex = 0;
+  int tintaShelfIndex = 0;  // Tinta home: last book selected before jumping to the menu
+  int tintaMenuIndex = 0;   // Tinta home: last menu entry selected before jumping to the shelf
   bool recentsLoading = false;
   bool recentsLoaded = false;
   bool firstRenderDone = false;

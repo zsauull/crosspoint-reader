@@ -311,6 +311,9 @@ class BaseTheme {
   // Thumb generation height for home covers; 0 means use metrics.homeCoverHeight.
   // Themes with slots wider than 0.6 aspect override this so covers still fill.
   virtual int homeCoverThumbHeight(const GfxRenderer&) const { return 0; }
+  // Home navigation by bands (Tinta): side buttons move inside the shelf or the menu,
+  // front Left/Right jump between them.
+  virtual bool homeShelfNavigation() const { return false; }
 
   // Shared constants and helpers for battery drawing (used by all themes)
   static constexpr int batteryPercentSpacing = 4;

@@ -203,6 +203,8 @@ bool HomeActivity::loadRecentCovers(int coverHeight) {
     // The cover grid shares one slot size; generating at any other height
     // would rescale the dithered thumb at draw time and alias badly.
     const int thumbHeight = coverGridUi ? coverGridUi->thumbHeightFor() : coverHeight;
+    // The Tinta shelf only shows real covers for the 4 newest books; the rest are spines.
+    if (!coverGridUi && GUI.homeShelfNavigation() && &book - recentBooks.data() >= 4) break;
     if (coverGridUi) {
       const bool hadPath = !book.coverBmpPath.empty();
       loadGridCover(book, thumbHeight, showingLoading, popupRect);
@@ -381,6 +383,46 @@ void HomeActivity::loop() {
         break;
     }
   };
+
+  // Tinta bookshelf home: the side buttons walk the focused band (shelf or menu),
+  // front Left/Right jump to the shelf / the menu, Back returns from the menu.
+  if (!coverGridUi && GUI.homeShelfNavigation()) {
+    const int bookCount = static_cast<int>(recentBooks.size());
+    const int menuBand = menuCount - bookCount;
+    const auto step = [this, bookCount, menuBand](const int dir) {
+      if (selectorIndex < bookCount) {
+        selectorIndex = (selectorIndex + bookCount + dir) % bookCount;
+      } else if (menuBand > 0) {
+        const int idx = selectorIndex - bookCount;
+        selectorIndex = bookCount + (idx + menuBand + dir) % menuBand;
+      }
+      requestUpdate();
+    };
+    const auto toShelf = [this, bookCount] {
+      if (bookCount <= 0 || selectorIndex < bookCount) return;
+      tintaMenuIndex = selectorIndex - bookCount;
+      selectorIndex = std::min(tintaShelfIndex, bookCount - 1);
+      requestUpdate();
+    };
+    const auto toMenu = [this, bookCount, menuBand] {
+      if (menuBand <= 0 || selectorIndex >= bookCount) return;
+      tintaShelfIndex = selectorIndex;
+      selectorIndex = bookCount + std::min(tintaMenuIndex, menuBand - 1);
+      requestUpdate();
+    };
+    buttonNavigator.onPressAndContinuous({MappedInputManager::Button::Up}, [&step] { step(-1); });
+    buttonNavigator.onPressAndContinuous({MappedInputManager::Button::Down}, [&step] { step(+1); });
+    ButtonNavigator::onPress({MappedInputManager::Button::Left}, [&toShelf] { toShelf(); });
+    ButtonNavigator::onPress({MappedInputManager::Button::Right}, [&toMenu] { toMenu(); });
+    if (mappedInput.wasReleased(MappedInputManager::Button::Back)) {
+      toShelf();
+      return;
+    }
+    if (mappedInput.wasReleased(MappedInputManager::Button::Confirm)) {
+      activateSelection();
+    }
+    return;
+  }
 
   // Cover grid home splits navigation by button group (see below); the flat
   // next/previous cycle is for the classic list home only.
@@ -605,8 +647,11 @@ void HomeActivity::render(RenderLock&&) {
       [&menuItems](int index) { return std::string(menuItems[index]); },
       [&menuIcons](int index) { return menuIcons[index]; });
 
-  const auto labels = mappedInput.mapLabels(recentBooks.empty() ? "" : tr(STR_RESUME), tr(STR_SELECT), tr(STR_DIR_UP),
-                                            tr(STR_DIR_DOWN));
+  const bool tintaInMenu = !recentBooks.empty() && selectorIndex >= static_cast<int>(recentBooks.size());
+  const auto labels = GUI.homeShelfNavigation()
+                          ? mappedInput.mapLabels(tintaInMenu ? "Atrás" : "", "Abrir", "Librero", "Menú")
+                          : mappedInput.mapLabels(recentBooks.empty() ? "" : tr(STR_RESUME), tr(STR_SELECT),
+                                                  tr(STR_DIR_UP), tr(STR_DIR_DOWN));
   GUI.drawButtonHints(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
 
   renderer.displayBuffer(cleanInitialRefresh && !firstRenderDone ? HalDisplay::HALF_REFRESH : HalDisplay::FAST_REFRESH);
