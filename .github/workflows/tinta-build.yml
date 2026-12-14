@@ -1,0 +1,73 @@
+name: Tinta (CrossInk) firmware + fonts
+
+# Personal build: CrossInk with the Tinta home theme for the Xteink X3/X4.
+# Runs on every push to the `tinta-crossink` branch (or by hand from the Actions tab).
+# Artifacts: `tinta-firmware` (the .bin to flash from the SD card) and
+# `tinta-fonts` (SD-card font packs to copy into /fonts/).
+on:
+  push:
+    branches: [tinta-crossink]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  firmware:
+    name: Build X3/X4 firmware
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          submodules: recursive
+
+      - uses: ./.github/actions/setup-platformio
+        with:
+          cache-scope: default
+
+      - name: Build default (X3/X4) firmware
+        run: |
+          set -euo pipefail
+          pio run -j1 -e default | tee pio.log
+
+      - name: Firmware stats
+        run: |
+          {
+            echo "## X3/X4 firmware build stats"
+            grep -E "RAM:\s|Flash:\s" pio.log | while read -r line; do echo "- ${line}"; done
+            ls -la .pio/build/default/*.bin | while read -r line; do echo "- ${line}"; done
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload firmware
+        uses: actions/upload-artifact@v6
+        with:
+          name: tinta-firmware
+          path: |
+            .pio/build/default/firmware*.bin
+          if-no-files-found: error
+
+  fonts:
+    name: Build SD-card fonts
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+
+      - name: Build Literata, Noto Sans and Atkinson Hyperlegible packs
+        run: |
+          set -euo pipefail
+          python -m pip install -r lib/EpdFont/scripts/requirements.txt
+          python lib/EpdFont/scripts/build-sd-fonts.py \
+            --only Literata,NotoSansExtended,AtkinsonHyperlegibleNext \
+            --output-dir out/fonts --no-package
+          find out/fonts -maxdepth 2 | sort | head -60
+
+      - name: Upload fonts
+        uses: actions/upload-artifact@v6
+        with:
+          name: tinta-fonts
+          path: out/fonts
+          if-no-files-found: error
