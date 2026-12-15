@@ -39,8 +39,7 @@ constexpr int kItemInset = 8;     // first book's distance from the box's inner 
 constexpr int kBoardH = 14;
 constexpr int kCatOverlap = 2;    // the cat sits slightly into the book top
 constexpr int kTabTop = 4;        // side tabs and section label, from the box's inner top
-constexpr int kSelDot = 16;       // simple variant: dot over the selected book
-constexpr int kSelDotGap = 12;
+constexpr int kArrowGap = 10;     // simple variant: arrow tip to the selected book's top
 constexpr int kMenuDot = 10;      // simple variant: dot under the selected menu icon
 constexpr int kMenuIcon = 28 * kArtNum / kArtDen;  // 70
 constexpr int kMenuLabelH = 24;
@@ -580,6 +579,18 @@ void drawDot(const GfxRenderer& r, const int cx, const int cy, const int d, cons
   }
 }
 
+// Small downward arrow whose tip is at (cx, tipY): a 3 px stem over a 13 px head.
+void drawPointer(const GfxRenderer& r, const int cx, const int tipY) {
+  constexpr int headW = 13;
+  constexpr int headH = 7;
+  constexpr int stemW = 3;
+  constexpr int stemH = 8;
+  r.fillRect(cx - stemW / 2, tipY - headH - stemH, stemW, stemH + 1, true);
+  const int xs[3] = {cx - headW / 2, cx + headW / 2, cx};
+  const int ys[3] = {tipY - headH, tipY - headH, tipY};
+  r.fillPolygon(xs, ys, 3, true);
+}
+
 void drawBoard(const GfxRenderer& r, const int x, const int y, const int w) {
   r.fillRectDither(x, y, w, 4, Color::DarkGray);
   r.fillRect(x, y + 4, w, kBoardH - 4, true);
@@ -772,10 +783,10 @@ void TintaTheme::drawRecentBookCover(GfxRenderer& renderer, const Rect rect, con
                  tr(STR_TINTA_EMPTY_HINT), true);
   }
 
-  // Tinta sits on the selected book (the simple variant marks it with a dot); while the menu
-  // has focus the marker is down there instead.
+  // Tinta sits on the selected book (the simple variant points at it with an arrow); while the
+  // menu has focus the marker is down there instead.
   if (plain) {
-    if (onShelf) drawDot(r, selCenter, selTop - kSelDotGap - kSelDot / 2, kSelDot, true);
+    if (onShelf) drawPointer(r, selCenter, selTop - kArrowGap);
   } else if (onShelf || n == 0) {
     const tinta::Sprite& s = tinta::POSES_V9[pose % tinta::POSE_COUNT];
     const int catW = scaled(s.w, kArtNum, kArtDen);

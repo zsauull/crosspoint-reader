@@ -2,7 +2,7 @@
 
 #include <cstdint>
 
-// Pixel art for the Tinta home themes (original mascot): the Ronda 9 and Ronda 10 cats.
+// Pixel art for the Tinta home themes (original mascot): the Ronda 9 cat and the menu icons.
 namespace tinta {
 
 struct Sprite {
@@ -15,9 +15,7 @@ enum Pose : uint8_t { SENTADA, LEYENDO, SALUDANDO, DORMIDA, ACOSTADA, SORPRENDID
 enum MenuArt : uint8_t { ARCHIVOS, BIBLIOTECA, TRANSFERIR, SINCRONIZAR, AJUSTES, ESTADISTICAS, MARCADORES, MENU_ART_COUNT };
 
 extern const Sprite POSES_V9[POSE_COUNT];
-extern const Sprite POSES_V10[POSE_COUNT];
 extern const Sprite TILES_V9[MENU_ART_COUNT];   // selected menu entry: Tinta playing with the icon
-extern const Sprite TILES_V10[MENU_ART_COUNT];
 extern const Sprite ICONS[MENU_ART_COUNT];      // unselected menu entry: icon only
 
 }  // namespace tinta
