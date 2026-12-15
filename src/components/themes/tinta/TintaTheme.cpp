@@ -31,8 +31,8 @@ constexpr int kArtDen = 2;
 constexpr int kGap = 6;           // between books
 constexpr int kShadow = 4;        // flat shadow offset of face-out books
 constexpr int kBoxSide = 12;      // shelf box inset from the content edge
-constexpr int kBoxTop = 8;        // shelf box gap under the header
-constexpr int kBoxH = 396;        // shelf box height; books stand on its bottom edge
+constexpr int kBoxTop = 4;        // shelf box gap under the header
+constexpr int kBoxH = 412;        // shelf box height; books stand on its bottom edge
 constexpr int kBoxBorder = 4;
 constexpr int kItemInset = 8;     // first book's distance from the box's inner edge
 constexpr int kBoardH = 14;
@@ -468,7 +468,7 @@ struct Item {
 
 void layoutSpine(const GfxRenderer& r, const RecentBook& book, Item& it) {
   const uint32_t h = hashText(book.path.empty() ? book.title : book.path);
-  it.h = 172 + static_cast<int>(h % 5) * 9;                   // 172..208, room for the title
+  it.h = 184 + static_cast<int>(h % 5) * 9;                   // 184..220, room for the title
   const int baseW = 32 + static_cast<int>((h >> 4) % 3) * 3;  // 32..38
   it.style = static_cast<uint8_t>((h >> 8) % 4);
   const int lineH = r.getLineHeight(SMALL_FONT_ID);
