@@ -4,6 +4,7 @@
 
 - Tinta and Tinta v10 home themes: a scrolling bookshelf of up to 10 recent books (the 4 newest with their real covers, older ones as spines that turn face out with an invented cover when selected) and an original pixel-art cat that sits on the selected book in a new pose each time. Side buttons move within the shelf or the menu row; front Left/Right jump between them; Back returns from the menu to the shelf. Other screens keep the Lyra Carousel look.
 - Tinta sleep screen: the last book face out on the shelf with the cat asleep on top.
+- Tinta shelf runs past both edges of the box, so it always looks full: the previous book peeks in on the left and the next one on the right. The selected book is now 1.5x the size of the others, and the section (Recent / Library) shows between the side tabs.
 - Interface Font (`Settings > Display`): Inter, Roboto, Google Sans or Outfit for menus, Home and settings. The change applies right away.
 - Bitter, Roboto, Google Sans, Outfit, Geist, Literata, Noto Sans and Atkinson Hyperlegible as SD-card reading fonts.
 

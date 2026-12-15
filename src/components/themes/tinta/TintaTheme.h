@@ -14,7 +14,7 @@ namespace TintaMetrics {
 constexpr ThemeMetrics makeValues() {
   ThemeMetrics v = LyraCarouselMetrics::values;
   v.homeTopPadding = 56;
-  v.homeCoverHeight = 234;
+  v.homeCoverHeight = 270;
   // Shelf + book info; the menu row is anchored to the bottom by drawButtonMenu.
   v.homeCoverTileHeight = 580;
   // Every recent book goes on the shelf: the newest face out, the rest show their spine.
@@ -31,11 +31,12 @@ class TintaTheme : public LyraCarouselTheme {
   // v10 = the Ronda 10 cat (wider mask to the top of the head); otherwise the Ronda 9 cat.
   explicit TintaTheme(bool v10 = false) : v10(v10) {}
 
-  // Face-out books. The selected one stands a little taller than the others.
-  static constexpr int kCoverW = 132;
-  static constexpr int kCoverH = 198;
-  static constexpr int kSelCoverW = 156;
-  static constexpr int kSelCoverH = 234;
+  // Face-out books. The selected one is pulled forward: 1.5x the others, so its cover reads.
+  // kSelCoverH is capped by the tallest cat pose fitting under the side tabs.
+  static constexpr int kCoverW = 120;
+  static constexpr int kCoverH = 180;
+  static constexpr int kSelCoverW = 180;
+  static constexpr int kSelCoverH = 270;
   // Real cover thumbnails fill the book inside its 2 px frame, at exact size (no rescaling).
   static constexpr int kThumbW = kCoverW - 4;
   static constexpr int kThumbH = kCoverH - 4;

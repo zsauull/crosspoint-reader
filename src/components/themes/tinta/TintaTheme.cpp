@@ -37,6 +37,7 @@ constexpr int kBoxBorder = 4;
 constexpr int kItemInset = 8;     // first book's distance from the box's inner edge
 constexpr int kBoardH = 14;
 constexpr int kCatOverlap = 2;    // the cat sits slightly into the book top
+constexpr int kTabTop = 4;        // side tabs and section label, from the box's inner top
 constexpr int kMenuIcon = 28 * kArtNum / kArtDen;  // 70
 constexpr int kMenuLabelH = 24;
 constexpr int kMenuBlockH = 2 + 6 + kMenuIcon + 4 + kMenuLabelH + 4;
@@ -525,7 +526,8 @@ void drawSpine(const GfxRenderer& r, const int x, const int bottom, const Item& 
 
 // ---------------------------------------------------------------- shelf chrome
 // Side-button hint glued to the box edge: "◀ Previous" on the left, "Next ▶" on the right.
-void drawSideTab(const GfxRenderer& r, const int edgeX, const int y, const bool left, const char* label) {
+// Returns its width.
+int drawSideTab(const GfxRenderer& r, const int edgeX, const int y, const bool left, const char* label) {
   const int lineH = r.getLineHeight(SMALL_FONT_ID);
   const int textW = r.getTextWidth(SMALL_FONT_ID, label);
   constexpr int tri = 6;
@@ -549,6 +551,33 @@ void drawSideTab(const GfxRenderer& r, const int edgeX, const int y, const bool 
     const int xs[3] = {tx + tri, tx, tx};
     const int ys[3] = {midY, midY - tri, midY + tri};
     r.fillPolygon(xs, ys, 3, true);
+  }
+  return w;
+}
+
+// "RECENT  LIBRARY" between the side tabs, the selected book's section in a black pill.
+// Falls back to the active word alone when both don't fit in `maxW`.
+void drawSectionTabs(const GfxRenderer& r, const int cx, const int y, const int maxW, const bool hasLibrary,
+                     const bool recentActive) {
+  constexpr int pad = 8;
+  constexpr int gap = 10;
+  const auto style = EpdFontFamily::BOLD;
+  const char* words[2] = {tr(STR_TINTA_RECENT), tr(STR_TINTA_LIBRARY)};
+  const int active = recentActive ? 0 : 1;
+  int widths[2] = {r.getTextWidth(SMALL_FONT_ID, words[0], style) + 2 * pad,
+                   r.getTextWidth(SMALL_FONT_ID, words[1], style) + 2 * pad};
+  bool show[2] = {true, hasLibrary};
+  if (!hasLibrary || widths[0] + gap + widths[1] > maxW) show[1 - active] = false;
+  if (widths[active] > maxW) return;
+  const int total = (show[0] ? widths[0] : 0) + (show[0] && show[1] ? gap : 0) + (show[1] ? widths[1] : 0);
+  const int h = r.getLineHeight(SMALL_FONT_ID) + 6;
+  int x = cx - total / 2;
+  for (int i = 0; i < 2; ++i) {
+    if (!show[i]) continue;
+    const bool on = i == active;
+    if (on) r.fillRoundedRect(x, y, widths[i], h, h / 2, Color::Black);
+    r.drawText(SMALL_FONT_ID, x + pad, y + 3, words[i], !on, style);
+    x += widths[i] + gap;
   }
 }
 
@@ -655,93 +684,115 @@ void TintaTheme::drawRecentBookCover(GfxRenderer& renderer, const Rect rect, con
       layoutSpine(r, recentBooks[i], it);
     }
   }
-  // Only whole books are drawn. Lay out greedily from `start`: covers that would overflow turn
-  // into spines, and the row stops at the first book that doesn't fit at all.
+  // The row runs past both ends of the box and is clipped at its frame, like a shelf that keeps
+  // going; only the selected book must be fully in view. A newest-book cover that is not fully
+  // in view shows its spine instead, so more books fit.
   struct Placement {
     std::array<int, kMaxShelf> x{};
     std::array<bool, kMaxShelf> asSpine{};
-    int last = -1;
+    int first = 0;      // first drawn book (may be cut by the left edge)
+    int last = -1;      // last drawn book (may be cut by the right edge)
+    int lastFull = -1;  // last book fully in view
     bool selectedShown = false;
   };
+  const int viewL = itemsX;
+  const int viewR = itemsX + viewW;
+  const int frameR = innerX + innerW;
   const auto needOf = [](const Item& it) { return it.w + (it.cover ? kShadow : 0); };
-  const auto place = [&](const int start, Placement& p) {
+  const auto canTurn = [&](const int i) { return items[i].real && !items[i].selected; };
+  const auto place = [&](const int start, const int startX, Placement& p) {
     p = Placement{};
-    p.last = start - 1;
-    int x = itemsX;
-    for (int i = start; i < n; ++i) {
+    p.first = start;
+    int x = startX;
+    for (int i = start; i < n && x < frameR; ++i) {
       bool asSpine = false;
       int need = needOf(items[i]);
-      if (x + need > itemsX + viewW && items[i].real && !items[i].selected) {
+      if (x + need > viewR && canTurn(i)) {
         asSpine = true;
         need = needOf(spines[i]);
       }
-      if (x + need > itemsX + viewW) break;
       p.x[i] = x;
       p.asSpine[i] = asSpine;
       p.last = i;
-      if (i == shelfIndex) p.selectedShown = true;
+      if (x + need <= viewR) {
+        p.lastFull = i;
+        if (i == shelfIndex) p.selectedShown = true;
+      }
       x += need + kGap;
     }
+    // Earlier books fill in leftwards, up to the frame.
+    int right = startX - kGap;
+    for (int i = start - 1; i >= 0 && right > innerX; --i) {
+      bool asSpine = false;
+      int need = needOf(items[i]);
+      if (right - need < viewL && canTurn(i)) {
+        asSpine = true;
+        need = needOf(spines[i]);
+      }
+      p.x[i] = right - need;
+      p.asSpine[i] = asSpine;
+      p.first = i;
+      right -= need + kGap;
+    }
   };
+  // Once the shelf has scrolled, the previous book peeks in on the left.
+  constexpr int kPeek = 26;
+  const auto startXFor = [&](const int start) { return viewL + (start > 0 ? kPeek : 0); };
 
   r.drawRoundedRect(boxX, boxY, boxW, kBoxH + kBoxBorder, kBoxBorder, 8, true, true, false, false, true);
 
   int catCenter = innerX + innerW / 2;
   int catBottom = bottom + kCatOverlap;
   if (n > 0) {
-    // Keep the selection in view, then pull earlier books in while nothing falls off the right.
+    // Keep the selection in view, then pull earlier books in while nothing leaves the right side.
     Placement pl;
     windowStart = std::clamp(windowStart, 0, n - 1);
     if (shelfIndex < windowStart) windowStart = shelfIndex;
-    place(windowStart, pl);
-    while (!pl.selectedShown && windowStart < shelfIndex) place(++windowStart, pl);
+    place(windowStart, startXFor(windowStart), pl);
+    while (!pl.selectedShown && windowStart < shelfIndex) {
+      ++windowStart;
+      place(windowStart, startXFor(windowStart), pl);
+    }
     while (windowStart > 0) {
       Placement trial;
-      place(windowStart - 1, trial);
-      if (!trial.selectedShown || trial.last < pl.last) break;
+      place(windowStart - 1, startXFor(windowStart - 1), trial);
+      if (!trial.selectedShown || trial.lastFull < pl.lastFull) break;
       --windowStart;
       pl = trial;
     }
-    const std::array<int, kMaxShelf>& xs = pl.x;
-    const int last = pl.last;
-
-    const int labelY = innerY + 44;  // under the side tabs, above Tinta's ears
-    int recentLabelEnd = INT_MIN;
-    if (windowStart < kRecentCovers) {
-      const char* recent = tr(STR_TINTA_RECENT);
-      r.drawText(SMALL_FONT_ID, xs[windowStart], labelY, recent, true, EpdFontFamily::BOLD);
-      recentLabelEnd = xs[windowStart] + r.getTextWidth(SMALL_FONT_ID, recent, EpdFontFamily::BOLD) + 12;
-    }
-    const int firstLibrary = std::max(windowStart, kRecentCovers);
-    if (firstLibrary <= last) {
-      const char* library = tr(STR_TINTA_LIBRARY);
-      const int libX = std::max(xs[firstLibrary], recentLabelEnd);
-      if (libX + r.getTextWidth(SMALL_FONT_ID, library, EpdFontFamily::BOLD) <= innerX + innerW) {
-        r.drawText(SMALL_FONT_ID, libX, labelY, library, true, EpdFontFamily::BOLD);
-      }
+    // At the end of the shelf, slide the row right so it still reaches the right edge.
+    if (windowStart > 0 && pl.lastFull == n - 1) {
+      const Item& lastItem = pl.asSpine[n - 1] ? spines[n - 1] : items[n - 1];
+      const int slack = viewR - (pl.x[n - 1] + needOf(lastItem));
+      if (slack > 0) place(windowStart, startXFor(windowStart) + slack, pl);
     }
 
-    for (int i = windowStart; i <= last; ++i) {
+    renderer.beginTextClip(innerX, innerY, innerW, bottom - innerY);
+    for (int i = pl.first; i <= pl.last; ++i) {
       const Item& it = pl.asSpine[i] ? spines[i] : items[i];
       if (it.cover) {
         const int y = bottom - it.h;
-        r.fillRectDither(xs[i] + kShadow, y + kShadow, it.w, it.h - kShadow, Color::DarkGray);
-        if (!(it.real && drawRealCover(r, xs[i], y, it.w, it.h, recentBooks[i]))) {
-          drawGenericCover(r, xs[i], y, it.w, it.h, recentBooks[i], coverSeed ^ hashText(recentBooks[i].path));
+        r.fillRectDither(pl.x[i] + kShadow, y + kShadow, it.w, it.h - kShadow, Color::DarkGray);
+        if (!(it.real && drawRealCover(r, pl.x[i], y, it.w, it.h, recentBooks[i]))) {
+          drawGenericCover(r, pl.x[i], y, it.w, it.h, recentBooks[i], coverSeed ^ hashText(recentBooks[i].path));
         }
       } else {
-        drawSpine(r, xs[i], bottom, it, recentBooks[i]);
+        drawSpine(r, pl.x[i], bottom, it, recentBooks[i]);
       }
     }
-    if (shelfIndex >= windowStart && shelfIndex <= last) {
-      catCenter = xs[shelfIndex] + items[shelfIndex].w / 2;
-      catBottom = bottom - items[shelfIndex].h + kCatOverlap;
-    }
+    renderer.endTextClip();
+    catCenter = pl.x[shelfIndex] + items[shelfIndex].w / 2;
+    catBottom = bottom - items[shelfIndex].h + kCatOverlap;
 
+    // Top row: side-button tabs in the corners, the selected book's section between them.
+    const int tabY = innerY + kTabTop;
+    int tabsW = 0;
     if (n > 1) {
-      drawSideTab(r, innerX, innerY + 14, true, tr(STR_TINTA_PREVIOUS));
-      drawSideTab(r, innerX + innerW, innerY + 14, false, tr(STR_TINTA_NEXT));
+      tabsW = std::max(drawSideTab(r, innerX, tabY, true, tr(STR_TINTA_PREVIOUS)),
+                       drawSideTab(r, frameR, tabY, false, tr(STR_TINTA_NEXT)));
     }
+    drawSectionTabs(r, innerX + innerW / 2, tabY, innerW - 2 * (tabsW + 10), n > kRecentCovers,
+                    shelfIndex < kRecentCovers);
   } else {
     const int textY = innerY + 70;
     drawCentered(r, UI_12_FONT_ID, innerX + innerW / 2, textY, tr(STR_TINTA_EMPTY), true, EpdFontFamily::BOLD);
