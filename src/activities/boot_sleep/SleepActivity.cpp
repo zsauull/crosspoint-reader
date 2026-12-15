@@ -1031,8 +1031,8 @@ void SleepActivity::renderTintaSleepScreen() const {
     coverPath = SleepCoverAssets::cachedTintaCoverBmpFor(path, renderer);
   }
   const float progressPercent = RecentBookProgress::loadPercent(book);
-  // The cat follows the chosen Home theme (Ronda 10 cat only with Tinta v10).
-  const TintaTheme theme(SETTINGS.uiTheme == CrossPointSettings::UI_THEME::TINTA_V10);
+  // Tinta Simple shows the cover without the cat.
+  const TintaTheme theme(SETTINGS.uiTheme == CrossPointSettings::UI_THEME::TINTA_SIMPLE);
   theme.drawSleepScreen(renderer, book, coverPath, progressPercent);
   renderer.displayBuffer(HalDisplay::HALF_REFRESH, TURN_OFF_SCREEN_AFTER_SLEEP_REFRESH);
   monochromeFrame = true;

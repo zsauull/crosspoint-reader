@@ -330,7 +330,7 @@ bool usesMinimalHomeInteraction() { return isMinimalTheme() || isDashboardTheme(
 // Tinta bookshelf home (Ronda 9 or Ronda 10 cat).
 bool isTintaTheme() {
   const auto theme = static_cast<CrossPointSettings::UI_THEME>(SETTINGS.uiTheme);
-  return theme == CrossPointSettings::UI_THEME::TINTA || theme == CrossPointSettings::UI_THEME::TINTA_V10;
+  return theme == CrossPointSettings::UI_THEME::TINTA || theme == CrossPointSettings::UI_THEME::TINTA_SIMPLE;
 }
 
 bool showMinimalHomeButtonHints(const MappedInputManager& mappedInput) { return !mappedInput.hasTouch(); }
@@ -647,11 +647,11 @@ void HomeActivity::loadRecentCovers(int coverHeight) {
   const bool isCarouselTheme =
       static_cast<CrossPointSettings::UI_THEME>(SETTINGS.uiTheme) == CrossPointSettings::UI_THEME::LYRA_CAROUSEL;
   const bool isTinta = isTintaTheme();
-  // Two exact thumbnail sizes per book: carousel centre/side, or Tinta selected/normal.
+  // Exact thumbnail sizes: carousel centre and side; Tinta only shows the selected book's cover.
   const int bigThumbW = isTinta ? TintaTheme::kSelThumbW : LyraCarouselTheme::kCenterThumbW;
   const int bigThumbH = isTinta ? TintaTheme::kSelThumbH : LyraCarouselTheme::kCenterThumbH;
-  const int smallThumbW = isTinta ? TintaTheme::kThumbW : LyraCarouselTheme::kSideCoverW;
-  const int smallThumbH = isTinta ? TintaTheme::kThumbH : LyraCarouselTheme::kSideCoverH;
+  const int smallThumbW = LyraCarouselTheme::kSideCoverW;
+  const int smallThumbH = LyraCarouselTheme::kSideCoverH;
   const bool isMinimal = isMinimalTheme();
   const bool isDashboard = isDashboardTheme();
   const Rect homeCover = isDashboard ? DashboardTheme::getHomeCoverRect(renderer)
@@ -683,7 +683,7 @@ void HomeActivity::loadRecentCovers(int coverHeight) {
         const std::string sidePath = UITheme::getCoverThumbPath(book.coverBmpPath, smallThumbW,
                                                                 smallThumbH);
         const bool centerMissing = !Storage.exists(centerPath.c_str());
-        const bool sideMissing = !Storage.exists(sidePath.c_str());
+        const bool sideMissing = !isTinta && !Storage.exists(sidePath.c_str());
 
         if (centerMissing || sideMissing) {
           if (FsHelpers::hasEpubExtension(book.path)) {

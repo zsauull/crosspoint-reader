@@ -28,7 +28,8 @@ namespace {
 // and at 3x on the sleep screen.
 constexpr int kArtNum = 5;  // scale = kArtNum / kArtDen
 constexpr int kArtDen = 2;
-constexpr int kGap = 6;           // between books
+constexpr int kGap = 6;           // around the face-out book
+constexpr int kSpineGap = 2;      // between two spines
 constexpr int kShadow = 4;        // flat shadow offset of face-out books
 constexpr int kBoxSide = 12;      // shelf box inset from the content edge
 constexpr int kBoxTop = 4;        // shelf box gap under the header
@@ -38,12 +39,16 @@ constexpr int kItemInset = 8;     // first book's distance from the box's inner 
 constexpr int kBoardH = 14;
 constexpr int kCatOverlap = 2;    // the cat sits slightly into the book top
 constexpr int kTabTop = 4;        // side tabs and section label, from the box's inner top
+constexpr int kSelDot = 16;       // simple variant: dot over the selected book
+constexpr int kSelDotGap = 12;
+constexpr int kMenuDot = 10;      // simple variant: dot under the selected menu icon
 constexpr int kMenuIcon = 28 * kArtNum / kArtDen;  // 70
 constexpr int kMenuLabelH = 24;
 constexpr int kMenuBlockH = 2 + 6 + kMenuIcon + 4 + kMenuLabelH + 4;
-constexpr int kMaxShelf = 10;
+constexpr int kMaxShelf = 15;
 constexpr int kSleepArtScale = 4;  // the sleeping cat on the sleep screen
 constexpr int kSleepTop = 16;      // sleep screen shelf box top
+constexpr int kSleepInkTop = 38;   // sleep art: the big "z" starts this far below the sprite top
 constexpr int kSleepInfoH = 118;   // board + title + author + progress under the sleep cover
 
 int scaled(const int v, const int num, const int den) { return v * num / den; }
@@ -459,29 +464,22 @@ bool drawRealCover(const GfxRenderer& r, const int x, const int y, const int w, 
 struct Item {
   int w = 0;
   int h = 0;
-  bool cover = false;  // face out
-  bool real = false;   // one of the newest books (real cover)
-  bool selected = false;
+  bool cover = false;  // face out (only the selected book)
+  bool real = false;   // one of the newest books (real cover when selected)
   uint8_t style = 0;
-  uint8_t lines = 1;
-  std::array<std::string, 2> text;
+  std::string text;  // spine title, one line
 };
 
+// Spines are as thin as one line of title allows, so as many books as possible fit.
 void layoutSpine(const GfxRenderer& r, const RecentBook& book, Item& it) {
   const uint32_t h = hashText(book.path.empty() ? book.title : book.path);
-  it.h = 184 + static_cast<int>(h % 5) * 9;                   // 184..220, room for the title
-  const int baseW = 32 + static_cast<int>((h >> 4) % 3) * 3;  // 32..38
+  it.h = 184 + static_cast<int>(h % 5) * 9;  // 184..220, room for the title
   it.style = static_cast<uint8_t>((h >> 8) % 4);
   const int lineH = r.getLineHeight(SMALL_FONT_ID);
+  it.w = lineH + 8 + static_cast<int>((h >> 4) % 3) * 2;  // a little variety between books
   const bool hasInitials = !book.author.empty();
   const int avail = std::max(20, it.h - 12 - (hasInitials ? lineH + 10 : 10));
-  const char* title = book.title.empty() ? "?" : book.title.c_str();
-  auto wrapped = r.wrappedText(SMALL_FONT_ID, title, avail, 2);
-  if (wrapped.empty()) wrapped.emplace_back(title);
-  it.lines = static_cast<uint8_t>(std::min<size_t>(2, wrapped.size()));
-  it.text[0] = wrapped[0];
-  it.text[1] = it.lines > 1 ? wrapped[1] : std::string();
-  it.w = std::max(baseW, it.lines * lineH + 10);
+  it.text = r.truncatedText(SMALL_FONT_ID, book.title.empty() ? "?" : book.title.c_str(), avail);
 }
 
 void drawSpine(const GfxRenderer& r, const int x, const int bottom, const Item& it, const RecentBook& book) {
@@ -508,16 +506,9 @@ void drawSpine(const GfxRenderer& r, const int x, const int bottom, const Item& 
       break;
   }
   const int lineH = r.getLineHeight(SMALL_FONT_ID);
-  int longest = 0;
-  for (int i = 0; i < it.lines; ++i) {
-    longest = std::max(longest, r.getTextWidth(SMALL_FONT_ID, it.text[i].c_str()));
-  }
-  // Reads bottom to top; every line starts at the same height and ends near the top.
-  const int startY = y + 12 + longest;
-  const int textX = x + (it.w - it.lines * lineH) / 2;
-  for (int i = 0; i < it.lines; ++i) {
-    r.drawTextRotated90CW(SMALL_FONT_ID, textX + i * lineH, startY, it.text[i].c_str(), textBlack);
-  }
+  // Reads bottom to top and ends near the top of the spine.
+  const int startY = y + 12 + r.getTextWidth(SMALL_FONT_ID, it.text.c_str());
+  r.drawTextRotated90CW(SMALL_FONT_ID, x + (it.w - lineH) / 2, startY, it.text.c_str(), textBlack);
   const std::string ini = initialsOf(book.author);
   if (!ini.empty() && r.getTextWidth(SMALL_FONT_ID, ini.c_str()) <= it.w - 4) {
     drawCentered(r, SMALL_FONT_ID, x + it.w / 2, bottom - lineH - 9, ini, textBlack);
@@ -664,32 +655,23 @@ void TintaTheme::drawRecentBookCover(GfxRenderer& renderer, const Rect rect, con
   const int itemsX = innerX + kItemInset;
   const int viewW = innerW - 2 * kItemInset;
 
-  // Shelf items: the newest books face out, the rest show their spine, the selected one turns.
-  // A recent book whose cover doesn't fit falls back to its spine so the shelf stays full.
+  // Shelf items: only the selected book faces out, every other book shows its spine.
   std::array<Item, kMaxShelf> items;
-  std::array<Item, kMaxShelf> spines;
   for (int i = 0; i < n; ++i) {
     Item& it = items[i];
     it.real = i < kRecentCovers;
-    it.selected = i == shelfIndex;
-    it.cover = it.real || it.selected;
-    if (it.selected) {
+    it.cover = i == shelfIndex;
+    if (it.cover) {
       it.w = kSelCoverW;
       it.h = kSelCoverH;
-    } else if (it.cover) {
-      it.w = kCoverW;
-      it.h = kCoverH;
-      layoutSpine(r, recentBooks[i], spines[i]);
     } else {
       layoutSpine(r, recentBooks[i], it);
     }
   }
   // The row runs past both ends of the box and is clipped at its frame, like a shelf that keeps
-  // going; only the selected book must be fully in view. A newest-book cover that is not fully
-  // in view shows its spine instead, so more books fit.
+  // going; only the selected book must be fully in view.
   struct Placement {
     std::array<int, kMaxShelf> x{};
-    std::array<bool, kMaxShelf> asSpine{};
     int first = 0;      // first drawn book (may be cut by the left edge)
     int last = -1;      // last drawn book (may be cut by the right edge)
     int lastFull = -1;  // last book fully in view
@@ -699,50 +681,41 @@ void TintaTheme::drawRecentBookCover(GfxRenderer& renderer, const Rect rect, con
   const int viewR = itemsX + viewW;
   const int frameR = innerX + innerW;
   const auto needOf = [](const Item& it) { return it.w + (it.cover ? kShadow : 0); };
-  const auto canTurn = [&](const int i) { return items[i].real && !items[i].selected; };
+  // Spines stand almost touching; the face-out book keeps some air around it.
+  const auto gapAfter = [&](const int i) {
+    return (items[i].cover || (i + 1 < n && items[i + 1].cover)) ? kGap : kSpineGap;
+  };
   const auto place = [&](const int start, const int startX, Placement& p) {
     p = Placement{};
     p.first = start;
     int x = startX;
     for (int i = start; i < n && x < frameR; ++i) {
-      bool asSpine = false;
-      int need = needOf(items[i]);
-      if (x + need > viewR && canTurn(i)) {
-        asSpine = true;
-        need = needOf(spines[i]);
-      }
+      const int need = needOf(items[i]);
       p.x[i] = x;
-      p.asSpine[i] = asSpine;
       p.last = i;
       if (x + need <= viewR) {
         p.lastFull = i;
         if (i == shelfIndex) p.selectedShown = true;
       }
-      x += need + kGap;
+      x += need + gapAfter(i);
     }
     // Earlier books fill in leftwards, up to the frame.
-    int right = startX - kGap;
+    int right = startX;
     for (int i = start - 1; i >= 0 && right > innerX; --i) {
-      bool asSpine = false;
-      int need = needOf(items[i]);
-      if (right - need < viewL && canTurn(i)) {
-        asSpine = true;
-        need = needOf(spines[i]);
-      }
-      p.x[i] = right - need;
-      p.asSpine[i] = asSpine;
+      right -= gapAfter(i);
+      p.x[i] = right - needOf(items[i]);
       p.first = i;
-      right -= need + kGap;
+      right = p.x[i];
     }
   };
   // Once the shelf has scrolled, the previous book peeks in on the left.
-  constexpr int kPeek = 26;
+  constexpr int kPeek = 20;
   const auto startXFor = [&](const int start) { return viewL + (start > 0 ? kPeek : 0); };
 
   r.drawRoundedRect(boxX, boxY, boxW, kBoxH + kBoxBorder, kBoxBorder, 8, true, true, false, false, true);
 
-  int catCenter = innerX + innerW / 2;
-  int catBottom = bottom + kCatOverlap;
+  int selCenter = innerX + innerW / 2;  // where Tinta (or the selector dot) goes
+  int selTop = bottom;
   if (n > 0) {
     // Keep the selection in view, then pull earlier books in while nothing leaves the right side.
     Placement pl;
@@ -762,14 +735,13 @@ void TintaTheme::drawRecentBookCover(GfxRenderer& renderer, const Rect rect, con
     }
     // At the end of the shelf, slide the row right so it still reaches the right edge.
     if (windowStart > 0 && pl.lastFull == n - 1) {
-      const Item& lastItem = pl.asSpine[n - 1] ? spines[n - 1] : items[n - 1];
-      const int slack = viewR - (pl.x[n - 1] + needOf(lastItem));
+      const int slack = viewR - (pl.x[n - 1] + needOf(items[n - 1]));
       if (slack > 0) place(windowStart, startXFor(windowStart) + slack, pl);
     }
 
     renderer.beginTextClip(innerX, innerY, innerW, bottom - innerY);
     for (int i = pl.first; i <= pl.last; ++i) {
-      const Item& it = pl.asSpine[i] ? spines[i] : items[i];
+      const Item& it = items[i];
       if (it.cover) {
         const int y = bottom - it.h;
         r.fillRectDither(pl.x[i] + kShadow, y + kShadow, it.w, it.h - kShadow, Color::DarkGray);
@@ -781,8 +753,8 @@ void TintaTheme::drawRecentBookCover(GfxRenderer& renderer, const Rect rect, con
       }
     }
     renderer.endTextClip();
-    catCenter = pl.x[shelfIndex] + items[shelfIndex].w / 2;
-    catBottom = bottom - items[shelfIndex].h + kCatOverlap;
+    selCenter = pl.x[shelfIndex] + items[shelfIndex].w / 2;
+    selTop = bottom - items[shelfIndex].h;
 
     // Top row: side-button tabs in the corners, the selected book's section between them.
     const int tabY = innerY + kTabTop;
@@ -800,13 +772,16 @@ void TintaTheme::drawRecentBookCover(GfxRenderer& renderer, const Rect rect, con
                  tr(STR_TINTA_EMPTY_HINT), true);
   }
 
-  // Tinta sits on the selected book; while the menu has focus she is down there instead.
-  if (onShelf || n == 0) {
-    const tinta::Sprite& s = (v10 ? tinta::POSES_V10 : tinta::POSES_V9)[pose % tinta::POSE_COUNT];
+  // Tinta sits on the selected book (the simple variant marks it with a dot); while the menu
+  // has focus the marker is down there instead.
+  if (plain) {
+    if (onShelf) drawDot(r, selCenter, selTop - kSelDotGap - kSelDot / 2, kSelDot, true);
+  } else if (onShelf || n == 0) {
+    const tinta::Sprite& s = tinta::POSES_V9[pose % tinta::POSE_COUNT];
     const int catW = scaled(s.w, kArtNum, kArtDen);
     const int catH = scaled(s.h, kArtNum, kArtDen);
-    const int catX = std::max(innerX, std::min(catCenter - catW / 2, innerX + innerW - catW));
-    drawSprite(r, s, catX, catBottom - catH, kArtNum, kArtDen);
+    const int catX = std::max(innerX, std::min(selCenter - catW / 2, innerX + innerW - catW));
+    drawSprite(r, s, catX, selTop + kCatOverlap - catH, kArtNum, kArtDen);
   }
 
   drawBoard(r, rect.x + 6, bottom, rect.width - 12);
@@ -888,8 +863,13 @@ void TintaTheme::drawButtonMenu(GfxRenderer& renderer, const Rect rect, const in
     }
     const bool selected = i == selectedIndex;
     const int cx = rect.x + 6 + colW * i + colW / 2;
-    const tinta::Sprite* tiles = v10 ? tinta::TILES_V10 : tinta::TILES_V9;
-    drawSprite(r, selected ? tiles[art] : tinta::ICONS[art], cx - kMenuIcon / 2, iconY, kArtNum, kArtDen);
+    if (plain) {
+      // Same icon either way; a dot between the icon and its label marks the selection.
+      drawSprite(r, tinta::ICONS[art], cx - kMenuIcon / 2, iconY, kArtNum, kArtDen);
+      if (selected) drawDot(r, cx, iconY + kMenuIcon - 6, kMenuDot, true);
+    } else {
+      drawSprite(r, selected ? tinta::TILES_V9[art] : tinta::ICONS[art], cx - kMenuIcon / 2, iconY, kArtNum, kArtDen);
+    }
   }
 
   // Only the selected entry is named (seven names don't fit under the icons), in a pill.
@@ -910,11 +890,13 @@ void TintaTheme::drawButtonMenu(GfxRenderer& renderer, const Rect rect, const in
 }
 
 // ---------------------------------------------------------------- sleep screen
-Rect TintaTheme::getSleepCoverRect(const GfxRenderer& renderer) {
+Rect TintaTheme::getSleepCoverRect(const GfxRenderer& renderer, const bool plain) {
   const int screenW = renderer.getScreenWidth();
   const int screenH = renderer.getScreenHeight();
-  // As tall as the screen allows: Tinta on top, title/author/progress underneath.
-  const int coverY = kSleepTop + 12 + 42 * kSleepArtScale - kCatOverlap;
+  // As tall as the screen allows: Tinta (and her "Zz") on top, title/author/progress underneath.
+  // The art's highest ink is the big "z", kSleepInkTop below the top of the sprite.
+  const int coverY = plain ? kSleepTop + kBoxBorder + 12
+                           : kSleepTop + kBoxBorder + 8 - kSleepInkTop + 42 * kSleepArtScale - kCatOverlap;
   int h = std::max(0, screenH - coverY - kSleepInfoH);
   int w = h * 2 / 3;
   const int maxW = std::max(0, screenW - 2 * 48);
@@ -930,7 +912,7 @@ void TintaTheme::drawSleepScreen(const GfxRenderer& renderer, const RecentBook& 
   const GfxRenderer& r = renderer;
   r.clearScreen(0xFF);
   const int screenW = r.getScreenWidth();
-  const Rect cover = getSleepCoverRect(r);
+  const Rect cover = getSleepCoverRect(r, plain);
 
   // Box and board, like the Home shelf.
   const int boxX = kBoxSide;
@@ -948,19 +930,18 @@ void TintaTheme::drawSleepScreen(const GfxRenderer& renderer, const RecentBook& 
     drawGenericCover(r, cover.x, cover.y, cover.width, cover.height, book, hashText(book.path));
   }
 
-  // Tinta asleep on top of it, with a big "Zzz".
-  const tinta::Sprite& s = (v10 ? tinta::POSES_V10 : tinta::POSES_V9)[tinta::DORMIDA];
-  const int catW = s.w * kSleepArtScale;
-  const int catH = s.h * kSleepArtScale;
-  const int catX = cover.x + (cover.width - catW) / 2;
-  const int catY = cover.y + kCatOverlap - catH;
-  drawSprite(r, s, catX, catY, kSleepArtScale, 1);
-  // A big "Zzz" rising from her nose.
-  const int zX = std::min(catX + catW * 3 / 4, screenW - kBoxSide - 80);
-  const int zY = catY + catH / 4;
-  r.drawText(UI_12_FONT_ID, zX, zY, "Z", true, EpdFontFamily::BOLD);
-  r.drawText(UI_12_FONT_ID, zX + 22, zY - 22, "z", true, EpdFontFamily::BOLD);
-  r.drawText(UI_10_FONT_ID, zX + 42, zY - 40, "z", true, EpdFontFamily::BOLD);
+  // Tinta asleep on top of it, with a big "Zz" (the simple variant shows the cover alone).
+  if (!plain) {
+    const tinta::Sprite& s = tinta::POSES_V9[tinta::DORMIDA];
+    const int catW = s.w * kSleepArtScale;
+    const int catH = s.h * kSleepArtScale;
+    const int catX = cover.x + (cover.width - catW) / 2;
+    const int catY = cover.y + kCatOverlap - catH;
+    drawSprite(r, s, catX, catY, kSleepArtScale, 1);
+    const int zX = std::min(catX + catW * 3 / 4, screenW - kBoxSide - 60);
+    r.drawText(UI_12_FONT_ID, zX, catY + kSleepInkTop + 18, "Z", true, EpdFontFamily::BOLD);
+    r.drawText(UI_12_FONT_ID, zX + 22, catY + kSleepInkTop, "z", true, EpdFontFamily::BOLD);
+  }
 
   drawBoard(r, 6, bottom, screenW - 12);
 

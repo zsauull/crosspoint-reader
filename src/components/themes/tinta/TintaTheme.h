@@ -18,7 +18,7 @@ constexpr ThemeMetrics makeValues() {
   // Shelf + book info; the menu row is anchored to the bottom by drawButtonMenu.
   v.homeCoverTileHeight = 580;
   // Every recent book goes on the shelf: the newest face out, the rest show their spine.
-  v.homeRecentBooksCount = 10;
+  v.homeRecentBooksCount = 15;
   v.homeMenuTopOffset = 0;
   return v;
 }
@@ -28,25 +28,21 @@ constexpr ThemeMetrics values = makeValues();
 
 class TintaTheme : public LyraCarouselTheme {
  public:
-  // v10 = the Ronda 10 cat (wider mask to the top of the head); otherwise the Ronda 9 cat.
-  explicit TintaTheme(bool v10 = false) : v10(v10) {}
+  // plain = "Tinta Simple": the same shelf and menus with a dot as the selector instead of the cat.
+  explicit TintaTheme(bool plain = false) : plain(plain) {}
 
-  // Face-out books. The selected one is pulled forward: 1.5x the others, so its cover reads.
+  // Only the selected book faces out; every other book shows its spine.
   // kSelCoverH is capped by the tallest cat pose fitting under the side tabs.
-  static constexpr int kCoverW = 120;
-  static constexpr int kCoverH = 180;
   static constexpr int kSelCoverW = 180;
   static constexpr int kSelCoverH = 270;
   // Real cover thumbnails fill the book inside its 2 px frame, at exact size (no rescaling).
-  static constexpr int kThumbW = kCoverW - 4;
-  static constexpr int kThumbH = kCoverH - 4;
   static constexpr int kSelThumbW = kSelCoverW - 4;
   static constexpr int kSelThumbH = kSelCoverH - 4;
-  // The newest books show their real cover; older ones are spines with an invented cover.
+  // The newest books turn out their real cover when selected; older ones get an invented cover.
   static constexpr int kRecentCovers = 4;
 
   // Where the sleep screen puts the last book's cover (thumbnail is generated at this size).
-  static Rect getSleepCoverRect(const GfxRenderer& renderer);
+  static Rect getSleepCoverRect(const GfxRenderer& renderer, bool plain);
 
   void drawRecentBookCover(GfxRenderer& renderer, Rect rect, const std::vector<RecentBook>& recentBooks,
                            int selectorIndex, bool& coverRendered, bool& coverBufferStored, bool& bufferRestored,
@@ -63,7 +59,7 @@ class TintaTheme : public LyraCarouselTheme {
                        float progressPercent) const;
 
  private:
-  const bool v10;
+  const bool plain;
   // Home state that survives redraws (the theme object outlives each Home visit).
   mutable int shelfIndex = 0;         // book shown as selected, also while the menu has focus
   mutable int windowStart = 0;        // first shelf item on screen

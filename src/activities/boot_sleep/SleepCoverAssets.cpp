@@ -196,8 +196,13 @@ std::string cachedDashboardCoverPathFor(const std::string& bookPath, const GfxRe
   return fileExists(coverPath) ? reusablePath : std::string{};
 }
 
+namespace {
+// Tinta Simple has no cat on the sleep screen, so its cover is taller.
+bool tintaSleepIsPlain() { return SETTINGS.uiTheme == CrossPointSettings::UI_THEME::TINTA_SIMPLE; }
+}  // namespace
+
 bool prepareTintaCoverForPath(const std::string& bookPath, const GfxRenderer& renderer) {
-  const auto coverRect = TintaTheme::getSleepCoverRect(renderer);
+  const auto coverRect = TintaTheme::getSleepCoverRect(renderer, tintaSleepIsPlain());
   const int thumbW = coverRect.width - 4;  // inside the book's 2 px frame
   const int thumbH = coverRect.height - 4;
   if (bookPath.empty() || thumbW <= 0 || thumbH <= 0) {
@@ -222,7 +227,7 @@ bool prepareTintaCoverForPath(const std::string& bookPath, const GfxRenderer& re
 }
 
 std::string cachedTintaCoverBmpFor(const std::string& bookPath, const GfxRenderer& renderer) {
-  const auto coverRect = TintaTheme::getSleepCoverRect(renderer);
+  const auto coverRect = TintaTheme::getSleepCoverRect(renderer, tintaSleepIsPlain());
   const int thumbW = coverRect.width - 4;
   const int thumbH = coverRect.height - 4;
   if (thumbW <= 0 || thumbH <= 0) return {};

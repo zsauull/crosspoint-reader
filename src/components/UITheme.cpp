@@ -135,9 +135,9 @@ void UITheme::setTheme(CrossPointSettings::UI_THEME type) {
       currentMetrics = &LyraCarouselMetrics::values;
       break;
     case CrossPointSettings::UI_THEME::TINTA:
-    case CrossPointSettings::UI_THEME::TINTA_V10:
+    case CrossPointSettings::UI_THEME::TINTA_SIMPLE:
       LOG_DBG("UI", "Using Tinta theme");
-      currentTheme = std::make_unique<TintaTheme>(type == CrossPointSettings::UI_THEME::TINTA_V10);
+      currentTheme = std::make_unique<TintaTheme>(type == CrossPointSettings::UI_THEME::TINTA_SIMPLE);
       currentMetrics = &TintaMetrics::values;
       break;
     case CrossPointSettings::UI_THEME::MINIMAL:

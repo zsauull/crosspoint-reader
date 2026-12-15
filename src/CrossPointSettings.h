@@ -383,7 +383,7 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
     DASHBOARD = 6,
     COVER_GRID = 7,
     TINTA = 8,      // Tinta bookshelf home, Ronda 9 cat
-    TINTA_V10 = 9,  // Tinta bookshelf home, Ronda 10 cat
+    TINTA_SIMPLE = 9,  // Tinta bookshelf home with a dot selector, no mascot
     UI_THEME_COUNT = 10
   };
   enum RECENT_BOOKS_VIEW { RECENT_BOOKS_LIST = 0, RECENT_BOOKS_GRID = 1, RECENT_BOOKS_VIEW_COUNT };

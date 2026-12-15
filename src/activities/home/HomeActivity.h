@@ -27,7 +27,7 @@ class HomeActivity final : public Activity {
   // through the SD snapshot cache and are paged in on demand.
   static constexpr int kCarouselFrameCount = 1;
   // Must be >= LyraCarouselMetrics::values.homeRecentBooksCount (asserted in .cpp)
-  static constexpr int kMaxCachedBooks = 10;  // Tinta shelf shows up to 10 recent books
+  static constexpr int kMaxCachedBooks = 15;  // Tinta shelf shows up to 15 recent books
 
  private:
 #ifdef SIMULATOR
