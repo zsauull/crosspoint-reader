@@ -468,7 +468,7 @@ struct Item {
 
 void layoutSpine(const GfxRenderer& r, const RecentBook& book, Item& it) {
   const uint32_t h = hashText(book.path.empty() ? book.title : book.path);
-  it.h = 140 + static_cast<int>(h % 5) * 10;                  // 140..180
+  it.h = 172 + static_cast<int>(h % 5) * 9;                   // 172..208, room for the title
   const int baseW = 32 + static_cast<int>((h >> 4) % 3) * 3;  // 32..38
   it.style = static_cast<uint8_t>((h >> 8) % 4);
   const int lineH = r.getLineHeight(SMALL_FONT_ID);
