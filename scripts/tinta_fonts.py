@@ -19,7 +19,8 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 BASE = ROOT / "lib/EpdFont/scripts/sd-fonts.yaml"
-KEEP = ["Literata", "NotoSansExtended", "AtkinsonHyperlegibleNext"]
+# Bitter is no longer built into the firmware (Tinta build); it ships here instead.
+KEEP = ["Literata", "NotoSansExtended", "AtkinsonHyperlegibleNext", "Bitter"]
 # (display name, google/fonts ofl directory candidates, description)
 GOOGLE = [
     ("Roboto", ["roboto"], "Google's neo-grotesque sans"),

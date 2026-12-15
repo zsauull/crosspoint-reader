@@ -52,6 +52,10 @@ void forEachBaseSetting(SettingVisitor visitor, void* context) {
   add(SettingInfo::Enum(StrId::STR_UI_SCALE, &CrossPointSettings::uiScale, {StrId::STR_SMALL, StrId::STR_LARGE},
                         "uiScale", StrId::STR_CAT_DISPLAY)
           .withEnumRawValues({CrossPointSettings::UI_SCALE_SMALL, CrossPointSettings::UI_SCALE_LARGE}));
+  add(SettingInfo::Enum(StrId::STR_TINTA_UI_FONT, &CrossPointSettings::uiFontFamily,
+                        {StrId::STR_TINTA_UI_FONT_INTER, StrId::STR_TINTA_UI_FONT_ROBOTO,
+                         StrId::STR_TINTA_UI_FONT_GOOGLE_SANS, StrId::STR_TINTA_UI_FONT_OUTFIT},
+                        "uiFontFamily", StrId::STR_CAT_DISPLAY));
   add(SettingInfo::Toggle(StrId::STR_LIBRARY_USE_METADATA, &CrossPointSettings::libraryUseMetadata,
                           "libraryUseMetadata", StrId::STR_CAT_DISPLAY));
   add(SettingInfo::Toggle(StrId::STR_SUNLIGHT_FADING_FIX, &CrossPointSettings::fadingFix, "fadingFix",
@@ -73,7 +77,7 @@ void forEachBaseSetting(SettingVisitor visitor, void* context) {
   // Built-in font-family entry. Replaced per-call with a registry-aware
   // version when SD fonts are installed.
   add(SettingInfo::Enum(StrId::STR_FONT_FAMILY, &CrossPointSettings::fontFamily,
-                        {StrId::STR_LEXEND_DECA, StrId::STR_BITTER}, "fontFamily", StrId::STR_CAT_READER));
+                        {StrId::STR_LEXEND_DECA}, "fontFamily", StrId::STR_CAT_READER));
   add(buildBuiltinFontSizeSetting());
   add(SettingInfo::Enum(StrId::STR_SD_FONT_SIZE_RANGE, &CrossPointSettings::sdFontSizeRange,
                         {StrId::STR_FONT_RANGE_TEENSY, StrId::STR_FONT_RANGE_TINY, StrId::STR_FONT_RANGE_XLARGE,

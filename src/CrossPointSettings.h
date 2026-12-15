@@ -200,7 +200,11 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
   };
 
   // Font family options (built-in fonts only; SD card fonts use sdFontFamilyName)
-  enum FONT_FAMILY { LEXENDDECA = 0, BITTER = 1, FONT_FAMILY_COUNT };
+  // Tinta build: Bitter's glyphs moved from flash to the SD card (Fonts) to make
+  // room for extra UI fonts. BITTER stays as a value so older settings still load;
+  // it is never selectable and falls back to Lexend Deca.
+  enum FONT_FAMILY { LEXENDDECA = 0, BITTER = 1 };
+  static constexpr uint8_t FONT_FAMILY_COUNT = 1;
   static constexpr uint8_t BUILTIN_FONT_COUNT = FONT_FAMILY_COUNT;
   // Font size options
   enum FONT_SIZE { TINY = 0, SMALL = 1, MEDIUM = 2, LARGE = 3, FONT_SIZE_COUNT };
@@ -459,6 +463,14 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
   // UI scale for list-style screens: sizes list fonts and row heights
   // together so touch targets grow uniformly.
   enum UI_SCALE { UI_SCALE_SMALL = 0, UI_SCALE_LARGE = 1, UI_SCALE_COUNT };
+  // Tinta build: interface font (menus, home, settings). Persisted raw values.
+  enum UI_FONT_FAMILY {
+    UI_FONT_INTER = 0,
+    UI_FONT_ROBOTO = 1,
+    UI_FONT_GOOGLE_SANS = 2,
+    UI_FONT_OUTFIT = 3,
+    UI_FONT_FAMILY_COUNT
+  };
   static uint8_t defaultUiScale();
 
   // Sleep screen settings
@@ -647,6 +659,8 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
   uint8_t recentBooksView = RECENT_BOOKS_LIST;
   // UI scale (list fonts + row heights); touch boards default one step larger
   uint8_t uiScale = defaultUiScale();
+  // Interface font (UI_FONT_FAMILY); applied live through TintaUiFonts
+  uint8_t uiFontFamily = UI_FONT_INTER;
   // Sunlight fading compensation
   uint8_t fadingFix = 0;
   static bool fadingFixSupported();

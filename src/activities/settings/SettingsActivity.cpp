@@ -60,6 +60,7 @@
 #include "components/UIThemeTokens.h"
 #include "components/UiAppHelpers.h"
 #include "components/icons/frontlightHeaderIcons.h"
+#include "components/themes/tinta/TintaUiFonts.h"
 #include "fontIds.h"
 #include "util/DictionaryRegistry.h"
 #include "util/FrontlightSchedule.h"
@@ -636,6 +637,9 @@ void SettingsActivity::openEnumOptionPicker(const SettingInfo& setting) {
             CrossPointSettings::normalizeTwoFingerSwipeActions(SETTINGS, selectedSetting.valuePtr);
           }
           QuickActions::settingChanged(SETTINGS, selectedSetting.valuePtr);
+          if (selectedSetting.valuePtr == &CrossPointSettings::uiFontFamily) {
+            applyUiSettingChange(selectedSetting.valuePtr);
+          }
         } else if (selectedSetting.valueSetter) {
           selectedSetting.valueSetter(static_cast<uint8_t>(selectedIndex));
         }
@@ -1131,6 +1135,12 @@ void SettingsActivity::applyUiSettingChange(uint8_t CrossPointSettings::* valueP
   // next repaint is in the new look.
   const bool themeChanged = valuePtr == &CrossPointSettings::uiTheme;
   const bool scaleChanged = valuePtr == &CrossPointSettings::uiScale;
+  if (valuePtr == &CrossPointSettings::uiFontFamily) {
+    // Same faces, new glyph tables: swap them while the render task is idle.
+    RenderLock lock(*this);
+    TintaUiFonts::apply(SETTINGS.uiFontFamily);
+    return;
+  }
   if (!themeChanged && !scaleChanged) {
     return;
   }

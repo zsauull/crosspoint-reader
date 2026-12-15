@@ -22,6 +22,21 @@ jobs:
         with:
           submodules: recursive
 
+      # Extra interface fonts (Roboto, Google Sans, Outfit) are converted here and
+      # compiled in; TintaUiFonts.cpp falls back to Inter for any that fail.
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+
+      - name: Generate Tinta UI fonts
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python -m pip install -r lib/EpdFont/scripts/requirements.txt
+          python scripts/tinta_ui_fonts.py | tee ui-fonts.log
+          ls -la lib/EpdFont/builtinFonts/tinta_ui
+
       - uses: ./.github/actions/setup-platformio
         with:
           cache-scope: default
@@ -35,6 +50,7 @@ jobs:
         run: |
           {
             echo "## X3/X4 firmware build stats"
+            grep -E "^[a-z]+:|ok:|skipped|Generated" ui-fonts.log | while read -r line; do echo "- UI fonts: ${line}"; done
             grep -E "RAM:\s|Flash:\s" pio.log | while read -r line; do echo "- ${line}"; done
             ls -la .pio/build/default/*.bin | while read -r line; do echo "- ${line}"; done
           } >> "$GITHUB_STEP_SUMMARY"
@@ -57,7 +73,7 @@ jobs:
         with:
           python-version: "3.13"
 
-      - name: Build SD font packs (Literata, Noto Sans, Atkinson, Roboto, Google Sans, Outfit, Geist)
+      - name: Build SD font packs (Literata, Noto Sans, Atkinson, Bitter, Roboto, Google Sans, Outfit, Geist)
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
