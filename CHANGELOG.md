@@ -2,7 +2,7 @@
 
 ### Added
 
-- Tinta and Tinta Simple home themes: a scrolling bookshelf of up to 15 recent books. Only the selected book faces out (the 4 newest with their real cover, older ones with an invented cover); every other book shows a thin spine so as many as possible fit. Tinta has an original pixel-art cat that sits on the selected book in a new pose each time; Tinta Simple marks the selected book with a small arrow and the selected menu entry with a dot. On the Library entry Tinta sits on top of the bookcase. Side buttons move within the shelf or the menu row; front Left/Right jump between them; Back returns from the menu to the shelf. Other screens keep the Lyra Carousel look.
+- Tinta and Tinta Simple home themes: a scrolling bookshelf of up to 15 recent books. Only the selected book faces out, with its real cover (an invented one if the book has none); every other book shows a thin spine so as many as possible fit. Tinta has an original pixel-art cat that sits on the selected book in a new pose each time; Tinta Simple marks the selected book with a small arrow and the selected menu entry with a dot. On the Library entry Tinta sits on top of the bookcase. Side buttons move within the shelf or the menu row; front Left/Right jump between them; Back returns from the menu to the shelf. Other screens keep the Lyra Carousel look.
 - Tinta sleep screen: the last book face out on the shelf with the cat asleep on top (cover alone, larger, with Tinta Simple).
 - Tinta shelf runs past both edges of the box, so it always looks full, and the section (Recent / Library) shows between the side tabs.
 - Interface Font (`Settings > Display`): Inter, Roboto, Google Sans or Outfit for menus, Home and settings. The change applies right away.

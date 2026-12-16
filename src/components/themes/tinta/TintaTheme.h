@@ -38,8 +38,9 @@ class TintaTheme : public LyraCarouselTheme {
   // Real cover thumbnails fill the book inside its 2 px frame, at exact size (no rescaling).
   static constexpr int kSelThumbW = kSelCoverW - 4;
   static constexpr int kSelThumbH = kSelCoverH - 4;
-  // The newest books turn out their real cover when selected; older ones get an invented cover.
-  static constexpr int kRecentCovers = 4;
+  // Every book turns out its real cover when selected (an invented one if it has none).
+  // The 4 newest form the "Recent" section of the shelf, the rest the "Library" section.
+  static constexpr int kRecentSection = 4;
 
   // Where the sleep screen puts the last book's cover (thumbnail is generated at this size).
   static Rect getSleepCoverRect(const GfxRenderer& renderer, bool plain);

@@ -464,7 +464,7 @@ struct Item {
   int w = 0;
   int h = 0;
   bool cover = false;  // face out (only the selected book)
-  bool real = false;   // one of the newest books (real cover when selected)
+  bool real = false;   // try the real cover thumbnail before inventing one
   uint8_t style = 0;
   std::string text;  // spine title, one line
 };
@@ -670,7 +670,7 @@ void TintaTheme::drawRecentBookCover(GfxRenderer& renderer, const Rect rect, con
   std::array<Item, kMaxShelf> items;
   for (int i = 0; i < n; ++i) {
     Item& it = items[i];
-    it.real = i < kRecentCovers;
+    it.real = true;  // real cover when its thumbnail exists, invented otherwise
     it.cover = i == shelfIndex;
     if (it.cover) {
       it.w = kSelCoverW;
@@ -774,8 +774,8 @@ void TintaTheme::drawRecentBookCover(GfxRenderer& renderer, const Rect rect, con
       tabsW = std::max(drawSideTab(r, innerX, tabY, true, tr(STR_TINTA_PREVIOUS)),
                        drawSideTab(r, frameR, tabY, false, tr(STR_TINTA_NEXT)));
     }
-    drawSectionTabs(r, innerX + innerW / 2, tabY, innerW - 2 * (tabsW + 10), n > kRecentCovers,
-                    shelfIndex < kRecentCovers);
+    drawSectionTabs(r, innerX + innerW / 2, tabY, innerW - 2 * (tabsW + 10), n > kRecentSection,
+                    shelfIndex < kRecentSection);
   } else {
     const int textY = innerY + 70;
     drawCentered(r, UI_12_FONT_ID, innerX + innerW / 2, textY, tr(STR_TINTA_EMPTY), true, EpdFontFamily::BOLD);
@@ -810,7 +810,7 @@ void TintaTheme::drawRecentBookCover(GfxRenderer& renderer, const Rect rect, con
     const int cy = y + 12;
     for (int i = 0; i < n; ++i) {
       const bool current = i == shelfIndex;
-      drawDot(r, x + pitch / 2, cy, current ? 12 : 8, current || i < kRecentCovers);
+      drawDot(r, x + pitch / 2, cy, current ? 12 : 8, current || i < kRecentSection);
       x += pitch;
     }
     r.drawText(UI_10_FONT_ID, x + 8, cy - r.getLineHeight(UI_10_FONT_ID) / 2, counter, true, EpdFontFamily::BOLD);
@@ -829,7 +829,7 @@ void TintaTheme::drawRecentBookCover(GfxRenderer& renderer, const Rect rect, con
   }
   std::string sub = book.author;
   if (!sub.empty()) sub += " \xC2\xB7 ";
-  sub += shelfIndex < kRecentCovers ? tr(STR_TINTA_KIND_RECENT) : tr(STR_TINTA_KIND_LIBRARY);
+  sub += shelfIndex < kRecentSection ? tr(STR_TINTA_KIND_RECENT) : tr(STR_TINTA_KIND_LIBRARY);
   r.drawText(UI_10_FONT_ID, textX, y, r.truncatedText(UI_10_FONT_ID, sub.c_str(), textW).c_str(), true);
   y += r.getLineHeight(UI_10_FONT_ID) + 4;
   drawProgressRow(r, textX, y, textW, progressPercent);

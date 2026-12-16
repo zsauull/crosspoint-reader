@@ -668,11 +668,6 @@ void HomeActivity::loadRecentCovers(int coverHeight) {
       progress++;
       continue;
     }
-    // Tinta shows real covers only for its newest books; older ones are spines.
-    if (isTinta && static_cast<int>(bookIdx) >= TintaTheme::kRecentCovers) {
-      progress++;
-      continue;
-    }
     ensureReusableCoverPath(book);
     if (!book.coverBmpPath.empty()) {
       if (isCarouselTheme || isTinta) {
