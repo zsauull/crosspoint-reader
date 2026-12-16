@@ -56,6 +56,8 @@ void forEachBaseSetting(SettingVisitor visitor, void* context) {
                         {StrId::STR_TINTA_UI_FONT_INTER, StrId::STR_TINTA_UI_FONT_ROBOTO,
                          StrId::STR_TINTA_UI_FONT_GOOGLE_SANS, StrId::STR_TINTA_UI_FONT_OUTFIT},
                         "uiFontFamily", StrId::STR_CAT_DISPLAY));
+  add(SettingInfo::Value(StrId::STR_TINTA_SHELF_BOOKS, &CrossPointSettings::tintaShelfBooks, {3, 18, 1},
+                         "tintaShelfBooks", StrId::STR_CAT_DISPLAY));
   add(SettingInfo::Toggle(StrId::STR_LIBRARY_USE_METADATA, &CrossPointSettings::libraryUseMetadata,
                           "libraryUseMetadata", StrId::STR_CAT_DISPLAY));
   add(SettingInfo::Toggle(StrId::STR_SUNLIGHT_FADING_FIX, &CrossPointSettings::fadingFix, "fadingFix",

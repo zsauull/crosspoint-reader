@@ -1086,6 +1086,7 @@ inline std::vector<SettingInfo> buildGroupedDisplaySettingsList(const std::vecto
   }
   addDisplaySetting(StrId::STR_UI_SCALE);
   addDisplaySetting(StrId::STR_TINTA_UI_FONT);
+  addDisplaySetting(StrId::STR_TINTA_SHELF_BOOKS);
   addDisplaySetting(StrId::STR_SUNLIGHT_FADING_FIX);
 
   return displaySettings;

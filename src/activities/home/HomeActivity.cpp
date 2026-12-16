@@ -455,9 +455,15 @@ bool hasValidCarouselDiskCache(const std::vector<RecentBook>& recentBooks, const
   return readOk && isCarouselCacheHeaderValid(header, cacheKeyHash, bookCount, renderer);
 }
 
+// Books the home screen shows: the theme's fixed count, or the user's choice for the Tinta shelf.
+int homeBookLimit(const ThemeMetrics& metrics) {
+  if (isTintaTheme()) return std::clamp<int>(SETTINGS.tintaShelfBooks, 1, HomeActivity::kMaxCachedBooks);
+  return metrics.homeRecentBooksCount;
+}
+
 int getVisibleRecentBookCount(const std::vector<RecentBook>& recentBooks) {
   const auto& metrics = UITheme::getInstance().getMetrics();
-  return std::min(static_cast<int>(recentBooks.size()), metrics.homeRecentBooksCount);
+  return std::min(static_cast<int>(recentBooks.size()), homeBookLimit(metrics));
 }
 
 int getHomeMenuSelectionOffset(const std::vector<RecentBook>& recentBooks) {
@@ -832,7 +838,7 @@ void HomeActivity::onEnter() {
   const auto& metrics = UITheme::getInstance().getMetrics();
   const int recentBooksToLoad =
       coverGridUi ? CoverGridHomeUi::MAX_BOOKS
-                  : std::min(kMaxCachedBooks, std::max(metrics.homeRecentBooksCount, HOME_BOOK_SWAP_RECENT_COUNT));
+                  : std::min(kMaxCachedBooks, std::max(homeBookLimit(metrics), HOME_BOOK_SWAP_RECENT_COUNT));
   RECENT_BOOKS.ensureLoaded();
   loadRecentBooks(recentBooksToLoad);
   gridHasContinueReading = !recentBooks.empty();

@@ -661,6 +661,8 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
   uint8_t uiScale = defaultUiScale();
   // Interface font (UI_FONT_FAMILY); applied live through TintaUiFonts
   uint8_t uiFontFamily = UI_FONT_INTER;
+  // Tinta: how many recent books the home shelf shows (3..18, the recent-books list keeps 18)
+  uint8_t tintaShelfBooks = 15;
   // Sunlight fading compensation
   uint8_t fadingFix = 0;
   static bool fadingFixSupported();

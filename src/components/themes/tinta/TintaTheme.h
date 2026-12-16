@@ -18,7 +18,7 @@ constexpr ThemeMetrics makeValues() {
   // Shelf + book info; the menu row is anchored to the bottom by drawButtonMenu.
   v.homeCoverTileHeight = 580;
   // Every recent book goes on the shelf: the newest face out, the rest show their spine.
-  v.homeRecentBooksCount = 15;
+  v.homeRecentBooksCount = 18;  // upper bound; Settings > Display picks how many
   v.homeMenuTopOffset = 0;
   return v;
 }
